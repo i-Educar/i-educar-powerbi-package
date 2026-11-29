@@ -4,6 +4,7 @@ namespace iEducar\Packages\Bis\Services;
 
 use ConsoleTVs\Charts\Classes\Chartjs\Chart;
 use Illuminate\Support\Collection;
+use iEducar\Packages\Bis\Support\EscopoEscola;
 use Illuminate\Support\Facades\DB;
 
 class BiChartsService
@@ -457,7 +458,7 @@ class BiChartsService
 
     private function getMatriculasPorDeficiencia(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.inclusao_deficiencia.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula as m')
@@ -466,7 +467,9 @@ class BiChartsService
                 ->join('cadastro.deficiencia as d', 'fd.ref_cod_deficiencia', '=', 'd.cod_deficiencia')
                 ->selectRaw('COALESCE(d.nm_deficiencia, \'Não informado\') as deficiencia, count(DISTINCT m.cod_matricula) as total')
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->groupBy('d.nm_deficiencia')
                 ->orderByDesc('total')
                 ->limit(12)
@@ -476,7 +479,7 @@ class BiChartsService
 
     private function getMatriculasPorRaca(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.inclusao_raca.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula as m')
@@ -485,7 +488,9 @@ class BiChartsService
                 ->leftJoin('cadastro.raca as r', 'fr.ref_cod_raca', '=', 'r.cod_raca')
                 ->selectRaw('COALESCE(r.nm_raca, \'Não declarado\') as raca, count(DISTINCT m.cod_matricula) as total')
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->groupBy('r.nm_raca')
                 ->orderByDesc('total')
                 ->get()
@@ -494,7 +499,7 @@ class BiChartsService
 
     private function getMatriculasPorGenero(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.inclusao_genero.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula as m')
@@ -502,7 +507,9 @@ class BiChartsService
                 ->join('cadastro.fisica as f', 'a.ref_idpes', '=', 'f.idpes')
                 ->selectRaw("CASE f.sexo WHEN 'M' THEN 'Masculino' WHEN 'F' THEN 'Feminino' ELSE 'Não informado' END as genero, count(*) as total")
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->groupBy('f.sexo')
                 ->orderByDesc('total')
                 ->get()
@@ -512,7 +519,7 @@ class BiChartsService
     private function getMatriculasPorAee(int $ano): Collection
     {
         $modalidadeLabels = [1 => 'Regular', 2 => 'Educação Especial (AEE)', 3 => 'EJA', 4 => 'Educação Profissional'];
-        return cache()->remember(
+        return $this->bisCache(
             'bis.inclusao_aee.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano, $modalidadeLabels) {
@@ -520,7 +527,9 @@ class BiChartsService
                     ->join('pmieducar.curso as c', 'm.ref_cod_curso', '=', 'c.cod_curso')
                     ->selectRaw('c.modalidade_curso, count(*) as total')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->groupBy('c.modalidade_curso')
                     ->orderByDesc('total')
                     ->get();
@@ -606,7 +615,7 @@ class BiChartsService
             4 => 'Retorno sem ausência justificada',
             5 => 'Transferência',
         ];
-        return cache()->remember(
+        return $this->bisCache(
             'bis.busca_ativa_resultado.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano, $labels) {
@@ -614,6 +623,7 @@ class BiChartsService
                     ->join('pmieducar.matricula as m', 'ba.ref_cod_matricula', '=', 'm.cod_matricula')
                     ->selectRaw('ba.resultado_busca_ativa, count(*) as total')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->whereNull('ba.deleted_at')
                     ->groupBy('ba.resultado_busca_ativa')
                     ->orderByDesc('total')
@@ -628,13 +638,14 @@ class BiChartsService
 
     private function getBuscaAtivaEvolucao(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.busca_ativa_evolucao.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.busca_ativa as ba')
                 ->join('pmieducar.matricula as m', 'ba.ref_cod_matricula', '=', 'm.cod_matricula')
                 ->selectRaw("to_char(ba.created_at, 'YYYY-MM') as periodo, count(*) as total")
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->whereNull('ba.deleted_at')
                 ->groupByRaw("to_char(ba.created_at, 'YYYY-MM')")
                 ->orderBy('periodo')
@@ -644,19 +655,21 @@ class BiChartsService
 
     private function getBuscaAtivaProgramaEvasao(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.busca_ativa_programa.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano) {
                 $sim = DB::table('pmieducar.busca_ativa as ba')
                     ->join('pmieducar.matricula as m', 'ba.ref_cod_matricula', '=', 'm.cod_matricula')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('ba.aluno_incluso_programa_evasao', true)
                     ->whereNull('ba.deleted_at')
                     ->count();
                 $nao = DB::table('pmieducar.busca_ativa as ba')
                     ->join('pmieducar.matricula as m', 'ba.ref_cod_matricula', '=', 'm.cod_matricula')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where(function ($q) {
                         $q->where('ba.aluno_incluso_programa_evasao', false)
                             ->orWhereNull('ba.aluno_incluso_programa_evasao');
@@ -781,7 +794,7 @@ class BiChartsService
     private function getEducacensoCoberturaAlunos(int $ano): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.educacenso_cobertura_alunos',
             config('bis.cache_ttl', 300),
             function () use ($anoAtual) {
@@ -795,6 +808,7 @@ class BiChartsService
                         count(DISTINCT CASE WHEN ea.cod_aluno_inep IS NOT NULL AND ea.cod_aluno_inep > 0 THEN m.ref_cod_aluno END) * 100.0 / nullif(count(DISTINCT m.ref_cod_aluno), 0) as pct_inep,
                         count(DISTINCT CASE WHEN ea.cod_aluno_inep IS NULL OR ea.cod_aluno_inep = 0 THEN m.ref_cod_aluno END) * 100.0 / nullif(count(DISTINCT m.ref_cod_aluno), 0) as pct_sem_inep")
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->whereBetween('m.ano', [$anoAtual - 4, $anoAtual])
                     ->groupBy('m.ano')
                     ->orderBy('m.ano')
@@ -806,7 +820,7 @@ class BiChartsService
     private function getEducacensoCoberturaTurmas(int $ano): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.educacenso_cobertura_turmas',
             config('bis.cache_ttl', 300),
             function () use ($anoAtual) {
@@ -818,6 +832,7 @@ class BiChartsService
                         count(*) as total,
                         count(CASE WHEN et.cod_turma_inep IS NOT NULL AND et.cod_turma_inep > 0 THEN t.cod_turma END) * 100.0 / nullif(count(*), 0) as pct_inep")
                     ->where('t.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 't.ref_ref_cod_escola'))
                     ->whereBetween('t.ano', [$anoAtual - 4, $anoAtual])
                     ->groupBy('t.ano')
                     ->orderBy('t.ano')
@@ -828,7 +843,7 @@ class BiChartsService
 
     private function getEducacensoCoberturaEscolas(): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.educacenso_cobertura_escolas',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.escola as e')
@@ -836,13 +851,14 @@ class BiChartsService
                 ->selectRaw("count(CASE WHEN ee.cod_escola_inep IS NOT NULL AND ee.cod_escola_inep > 0 THEN e.cod_escola END) as com_inep,
                     count(CASE WHEN ee.cod_escola_inep IS NULL OR ee.cod_escola_inep = 0 THEN e.cod_escola END) as sem_inep")
                 ->where('e.ativo', 1)
+                ->tap(fn ($q) => EscopoEscola::aplicar($q, 'e.cod_escola'))
                 ->get()
         ) ?: collect();
     }
 
     private function getEducacensoRegistrosPorTipo(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.educacenso_registros.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano) {
@@ -869,14 +885,16 @@ class BiChartsService
 
     private function getMatriculasPorCurso(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.matriculas_por_curso.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula as m')
                 ->join('pmieducar.curso as c', 'm.ref_cod_curso', '=', 'c.cod_curso')
                 ->selectRaw('c.nm_curso as curso, count(*) as total')
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->groupBy('c.nm_curso')
                 ->orderByDesc('total')
                 ->limit(10)
@@ -887,12 +905,12 @@ class BiChartsService
     private function getMatriculasPorAno(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.matriculas_por_ano',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula')
                 ->selectRaw('ano::text as ano, count(*) as total')
-                ->where('ativo', 1)
+                ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                 ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                 ->groupBy('ano')
                 ->orderBy('ano')
@@ -902,7 +920,7 @@ class BiChartsService
 
     private function getTurmasPorEscola(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.turmas_por_escola.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.turma as t')
@@ -910,6 +928,7 @@ class BiChartsService
                 ->selectRaw('e.nome as escola, count(*) as total')
                 ->where('t.ano', $ano)
                 ->where('t.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 't.ref_ref_cod_escola'))
                 ->groupBy('e.nome')
                 ->orderByDesc('total')
                 ->limit(10)
@@ -920,7 +939,7 @@ class BiChartsService
     private function getTurmasPorAno(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.turmas_por_ano',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.turma')
@@ -935,7 +954,7 @@ class BiChartsService
 
     private function getMediaNotasPorEtapa(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.media_notas_etapa.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano) {
@@ -944,7 +963,9 @@ class BiChartsService
                     ->join('pmieducar.matricula as m', 'na.matricula_id', '=', 'm.cod_matricula')
                     ->selectRaw('ncc.etapa as etapa, round(avg(ncc.nota::numeric), 2) as media')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->whereNotNull('ncc.nota')
                     ->groupBy('ncc.etapa')
                     ->orderBy('ncc.etapa')
@@ -959,7 +980,9 @@ class BiChartsService
                     ->join('pmieducar.matricula as m', 'na.matricula_id', '=', 'm.cod_matricula')
                     ->selectRaw('ng.etapa as etapa, round(avg(ng.nota::numeric), 2) as media')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->whereNotNull('ng.nota')
                     ->groupBy('ng.etapa')
                     ->orderBy('ng.etapa')
@@ -970,7 +993,7 @@ class BiChartsService
 
     private function getFaltasPorEtapa(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.faltas_por_etapa.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano) {
@@ -979,7 +1002,9 @@ class BiChartsService
                     ->join('pmieducar.matricula as m', 'fa.matricula_id', '=', 'm.cod_matricula')
                     ->selectRaw('fg.etapa as etapa, sum(fg.quantidade) as total')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->groupBy('fg.etapa')
                     ->orderBy('fg.etapa')
                     ->get();
@@ -993,7 +1018,9 @@ class BiChartsService
                     ->join('pmieducar.matricula as m', 'fa.matricula_id', '=', 'm.cod_matricula')
                     ->selectRaw('fcc.etapa as etapa, sum(fcc.quantidade) as total')
                     ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->groupBy('fcc.etapa')
                     ->orderBy('fcc.etapa')
                     ->get();
@@ -1004,13 +1031,13 @@ class BiChartsService
     private function getIndicadorEvasao(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.evasao',
             config('bis.cache_ttl', 300),
             function () use ($anoAtual) {
                 $dados = DB::table('pmieducar.matricula')
                     ->selectRaw('ano::text as ano, count(*) filter (where aprovado = 6) * 100.0 / nullif(count(*), 0) as taxa')
-                    ->where('ativo', 1)
+                    ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                     ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                     ->groupBy('ano')
                     ->orderBy('ano')
@@ -1023,12 +1050,12 @@ class BiChartsService
     private function getIndicadorAprovacao(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.aprovacao',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula')
                 ->selectRaw("ano::text as ano, count(*) filter (where aprovado in (1, 2, 8)) * 100.0 / nullif(count(*), 0) as taxa")
-                ->where('ativo', 1)
+                ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                 ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                 ->groupBy('ano')
                 ->orderBy('ano')
@@ -1040,12 +1067,12 @@ class BiChartsService
     private function getIndicadorReprovacao(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.reprovacao',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula')
                 ->selectRaw('ano::text as ano, count(*) filter (where aprovado in (2, 14)) * 100.0 / nullif(count(*), 0) as taxa')
-                ->where('ativo', 1)
+                ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                 ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                 ->groupBy('ano')
                 ->orderBy('ano')
@@ -1057,12 +1084,12 @@ class BiChartsService
     private function getIndicadorReclassificacao(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.reclassificacao',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula')
                 ->selectRaw('ano::text as ano, count(*) filter (where aprovado = 5) * 100.0 / nullif(count(*), 0) as taxa')
-                ->where('ativo', 1)
+                ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                 ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                 ->groupBy('ano')
                 ->orderBy('ano')
@@ -1074,12 +1101,12 @@ class BiChartsService
     private function getIndicadorAbandono(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.abandono',
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula')
                 ->selectRaw('ano::text as ano, count(*) filter (where aprovado = 6) * 100.0 / nullif(count(*), 0) as taxa')
-                ->where('ativo', 1)
+                ->where('ativo', 1)->tap(fn ($q) => EscopoEscola::aplicar($q, 'ref_ref_cod_escola'))
                 ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
                 ->groupBy('ano')
                 ->orderBy('ano')
@@ -1091,7 +1118,7 @@ class BiChartsService
     private function getIndicadorDistorcaoIdadeSerie(): Collection
     {
         $anoAtual = now()->year;
-        return cache()->remember(
+        return $this->bisCache(
             'bis.distorcao_idade_serie',
             config('bis.cache_ttl', 300),
             function () use ($anoAtual) {
@@ -1100,6 +1127,7 @@ class BiChartsService
                     ->join('cadastro.fisica as f', 'a.ref_idpes', '=', 'f.idpes')
                     ->leftJoin('pmieducar.serie as s', 'm.ref_ref_cod_serie', '=', 's.cod_serie')
                     ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                     ->whereNotNull('f.data_nasc')
                     ->whereBetween('m.ano', [$anoAtual - 4, $anoAtual])
                     ->selectRaw("
@@ -1120,14 +1148,16 @@ class BiChartsService
     /** Contagem de benefícios utilizados por alunos matriculados no ano */
     private function getIndicadorBeneficios(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.beneficios.' . $ano,
             config('bis.cache_ttl', 300),
             fn () => DB::table('pmieducar.matricula as m')
                 ->join('pmieducar.aluno_aluno_beneficio as aab', 'm.ref_cod_aluno', '=', 'aab.aluno_id')
                 ->join('pmieducar.aluno_beneficio as ab', 'aab.aluno_beneficio_id', '=', 'ab.cod_aluno_beneficio')
                 ->where('m.ano', $ano)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('m.ativo', 1)
+                    ->tap(fn ($q) => EscopoEscola::aplicar($q, 'm.ref_ref_cod_escola'))
                 ->where('ab.ativo', 1)
                 ->selectRaw('ab.nm_beneficio as beneficio, count(DISTINCT m.ref_cod_aluno) as total')
                 ->groupBy('ab.nm_beneficio')
@@ -1140,7 +1170,7 @@ class BiChartsService
     /** Contagem de uniformes e materiais distribuídos no ano */
     private function getIndicadorUniformes(int $ano): Collection
     {
-        return cache()->remember(
+        return $this->bisCache(
             'bis.uniformes.' . $ano,
             config('bis.cache_ttl', 300),
             function () use ($ano) {
@@ -1189,5 +1219,10 @@ class BiChartsService
                 return $result->sortByDesc('total')->values();
             }
         );
+    }
+
+    private function bisCache(string $key, $ttl, \Closure $callback)
+    {
+        return cache()->remember($key . EscopoEscola::cacheSuffix(), $ttl, $callback);
     }
 }

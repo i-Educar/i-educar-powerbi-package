@@ -48,6 +48,8 @@ class DashboardController extends BisBaseController
             'turmasEscolaTooltips' => $summary['turmasEscolaTooltips'] ?? [],
             'chartEvolucao' => $chartEvolucao?->container(),
             'chartEvolucaoScript' => $chartEvolucao ? $chartEvolucao->script() : '',
+            'escopoRestrito' => $summary['escopoRestrito'] ?? false,
+            'escolaUnica' => $summary['escolaUnica'] ?? null,
         ]);
     }
 }

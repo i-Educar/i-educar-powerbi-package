@@ -140,6 +140,13 @@ class BiMatriculasReportsService
         }
         if ($escolaId) {
             $q->where("{$alias}.ref_ref_cod_escola", $escolaId);
+        } elseif (array_key_exists('escolas', $filters) && is_array($filters['escolas'])) {
+            $escolas = $filters['escolas'];
+            if ($escolas === []) {
+                $q->whereRaw('0 = 1');
+            } else {
+                $q->whereIn("{$alias}.ref_ref_cod_escola", $escolas);
+            }
         }
         if ($cursoId) {
             $q->where("{$alias}.ref_cod_curso", $cursoId);

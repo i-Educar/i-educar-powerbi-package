@@ -41,7 +41,7 @@
                         </select>
                     </td>
                 </tr>
-                @if(empty($singleInstitution))
+                @if(empty($singleInstitution) && empty($escopoRestrito))
                 <tr>
                     <td class="formmdtd" valign="top"><span class="form">Instituição</span></td>
                     <td class="formmdtd" valign="top">
@@ -57,12 +57,21 @@
                 <tr>
                     <td class="formmdtd" valign="top"><span class="form">Escola</span></td>
                     <td class="formmdtd" valign="top">
-                        <select name="ref_cod_escola" id="ref_cod_escola" class="geral" style="width: 300px;">
-                            <option value="">Todas</option>
-                            @foreach($escolas ?? [] as $e)
-                                <option value="{{ $e->id }}" {{ ($filters['escola'] ?? null) == $e->id ? 'selected' : '' }}>{{ $e->nome }}</option>
-                            @endforeach
-                        </select>
+                        @if(!empty($escolaUnica))
+                            <input type="hidden" name="ref_cod_escola" id="ref_cod_escola" value="{{ $escolaUnica }}">
+                            <span class="form">{{ optional(($escolas ?? collect())->firstWhere('id', $escolaUnica))->nome ?? 'Sua unidade' }}</span>
+                        @else
+                            <select name="ref_cod_escola" id="ref_cod_escola" class="geral" style="width: 300px;">
+                                @if(empty($escopoRestrito))
+                                    <option value="">Todas</option>
+                                @elseif(($escolas ?? collect())->count() > 1)
+                                    <option value="">Minhas escolas</option>
+                                @endif
+                                @foreach($escolas ?? [] as $e)
+                                    <option value="{{ $e->id }}" {{ ($filters['escola'] ?? null) == $e->id ? 'selected' : '' }}>{{ $e->nome }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                     </td>
                 </tr>
                 <tr>

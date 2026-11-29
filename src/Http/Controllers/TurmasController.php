@@ -4,6 +4,7 @@ namespace iEducar\Packages\Bis\Http\Controllers;
 
 use iEducar\Packages\Bis\BisProcess;
 use iEducar\Packages\Bis\Services\BiTurmasReportsService;
+use iEducar\Packages\Bis\Support\EscopoEscola;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -37,10 +38,15 @@ class TurmasController extends BisBaseController
         }
 
         $escolasFiltradas = $service->getEscolas($instituicaoId);
-        $escolaIdsValidos = $escolasFiltradas->pluck('id')->toArray();
-        $escolaId = $request->get('ref_cod_escola') ? (int) $request->get('ref_cod_escola') : null;
-        if ($escolaId && !in_array($escolaId, $escolaIdsValidos)) {
+        $escolaIdsValidos = $escolasFiltradas->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $escolaId = EscopoEscola::validar(
+            $request->get('ref_cod_escola') ? (int) $request->get('ref_cod_escola') : null
+        );
+        if ($escolaId && ! in_array($escolaId, $escolaIdsValidos, true)) {
             $escolaId = null;
+        }
+        if (EscopoEscola::unica() !== null) {
+            $escolaId = EscopoEscola::unica();
         }
 
         $cursosFiltrados = $service->getCursos($escolaId);
@@ -55,14 +61,14 @@ class TurmasController extends BisBaseController
 
         $turnoId = $request->get('turno') ? (int) $request->get('turno') : null;
 
-        $filters = [
+        $filters = EscopoEscola::enriquecerFiltros([
             'ano' => $anoValido,
             'instituicao' => $instituicaoId,
             'escola' => $escolaId,
             'curso' => $cursoId,
             'modalidade' => $modalidade,
             'turno' => $turnoId,
-        ];
+        ]);
 
         $rawReports = $service->getAllReports($filters);
         $reports = [];
@@ -80,6 +86,8 @@ class TurmasController extends BisBaseController
             'escolas' => $escolasFiltradas,
             'cursos' => $cursosFiltrados,
             'turnos' => $service->getTurnos(),
+            'escopoRestrito' => EscopoEscola::restringe(),
+            'escolaUnica' => EscopoEscola::unica(),
         ]);
     }
 }

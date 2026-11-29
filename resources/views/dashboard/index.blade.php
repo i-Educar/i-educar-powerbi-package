@@ -4,7 +4,7 @@
 @section('titulo-tela', 'Dashboard')
 @section('icone-tela', 'fa-th-large')
 @section('lead')
-Visão consolidada dos dados escolares · Ano {{ $anoSelecionado ?? $summary['anoAtual'] ?? now()->year }}
+Visão consolidada dos dados escolares · Ano {{ $anoSelecionado ?? $summary['anoAtual'] ?? now()->year }}@if(!empty($escopoRestrito)) · somente sua(s) unidade(s)@endif
 @endsection
 
 @push('styles')

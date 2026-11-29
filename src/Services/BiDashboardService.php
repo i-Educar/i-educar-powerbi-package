@@ -3,6 +3,7 @@
 namespace iEducar\Packages\Bis\Services;
 
 use ConsoleTVs\Charts\Classes\Chartjs\Chart;
+use iEducar\Packages\Bis\Support\EscopoEscola;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -32,45 +33,55 @@ class BiDashboardService
     {
         $anoAtual = $ano ?? now()->year;
 
-        $matriculasAtivas = DB::table('pmieducar.matricula')
+        $matriculasQ = DB::table('pmieducar.matricula')
             ->where('ano', $anoAtual)
-            ->where('ativo', 1)
-            ->count();
+            ->where('ativo', 1);
+        EscopoEscola::aplicar($matriculasQ, 'ref_ref_cod_escola');
+        $matriculasAtivas = $matriculasQ->count();
 
-        $totalTurmas = DB::table('pmieducar.turma')
+        $turmasQ = DB::table('pmieducar.turma')
             ->where('ano', $anoAtual)
-            ->where('ativo', 1)
-            ->count();
+            ->where('ativo', 1);
+        EscopoEscola::aplicar($turmasQ, 'ref_ref_cod_escola');
+        $totalTurmas = $turmasQ->count();
 
-        $totalEscolas = DB::table('pmieducar.escola')->where('ativo', 1)->count();
+        $escolasQ = DB::table('pmieducar.escola')->where('ativo', 1);
+        EscopoEscola::aplicar($escolasQ, 'cod_escola');
+        $totalEscolas = $escolasQ->count();
 
         $totalCursos = DB::table('pmieducar.curso')->where('ativo', 1)->count();
 
-        $matriculasPorSituacao = DB::table('pmieducar.matricula')
+        $situacaoQ = DB::table('pmieducar.matricula')
             ->selectRaw("case aprovado when 1 then 'Aprovado' when 2 then 'Reprovado' when 3 then 'Cursando' when 4 then 'Transferido' when 5 then 'Reclassificado' when 6 then 'Abandono' when 7 then 'Em exame' when 8 then 'Aprovado após exame' else 'Outros' end as situacao, count(*) as total")
             ->where('ano', $anoAtual)
-            ->where('ativo', 1)
+            ->where('ativo', 1);
+        EscopoEscola::aplicar($situacaoQ, 'ref_ref_cod_escola');
+        $matriculasPorSituacao = $situacaoQ
             ->groupBy('aprovado')
             ->orderByDesc('total')
             ->limit(5)
             ->get();
 
-        $matriculasPorCurso = DB::table('pmieducar.matricula as m')
+        $cursoQ = DB::table('pmieducar.matricula as m')
             ->join('pmieducar.curso as c', 'm.ref_cod_curso', '=', 'c.cod_curso')
             ->selectRaw('c.nm_curso as curso, count(*) as total')
             ->where('m.ano', $anoAtual)
-            ->where('m.ativo', 1)
+            ->where('m.ativo', 1);
+        EscopoEscola::aplicar($cursoQ, 'm.ref_ref_cod_escola');
+        $matriculasPorCurso = $cursoQ
             ->groupBy('c.nm_curso')
             ->orderByDesc('total')
             ->limit(6)
             ->get();
 
-        $turmasPorEscolaDetalhado = DB::table('pmieducar.turma as t')
+        $turmasDetQ = DB::table('pmieducar.turma as t')
             ->join('pmieducar.escola as e', 't.ref_ref_cod_escola', '=', 'e.cod_escola')
             ->leftJoin('pmieducar.turma_turno as tt', 't.turma_turno_id', '=', 'tt.id')
             ->selectRaw('relatorio.get_nome_escola(e.cod_escola) as escola, tt.nome as turno, count(*) as total')
             ->where('t.ano', $anoAtual)
-            ->where('t.ativo', 1)
+            ->where('t.ativo', 1);
+        EscopoEscola::aplicar($turmasDetQ, 't.ref_ref_cod_escola');
+        $turmasPorEscolaDetalhado = $turmasDetQ
             ->groupByRaw('relatorio.get_nome_escola(e.cod_escola), tt.nome')
             ->get();
 
@@ -93,10 +104,12 @@ class BiDashboardService
 
         $turmasPorEscolaLegacy = $turmasPorEscola->map(fn ($r) => (object) ['escola' => $r->escola, 'total' => $r->total]);
 
-        $evolucaoAnual = DB::table('pmieducar.matricula')
+        $evolucaoQ = DB::table('pmieducar.matricula')
             ->selectRaw('ano::text as ano, count(*) as total')
             ->where('ativo', 1)
-            ->whereBetween('ano', [$anoAtual - 4, $anoAtual])
+            ->whereBetween('ano', [$anoAtual - 4, $anoAtual]);
+        EscopoEscola::aplicar($evolucaoQ, 'ref_ref_cod_escola');
+        $evolucaoAnual = $evolucaoQ
             ->groupBy('ano')
             ->orderBy('ano')
             ->get();
@@ -133,6 +146,8 @@ class BiDashboardService
             'turmasEscolaTooltips' => $turmasPorEscola->pluck('tooltip')->toArray(),
             'evolucaoAnual' => $evolucaoAnual,
             'charts' => $charts,
+            'escopoRestrito' => EscopoEscola::restringe(),
+            'escolaUnica' => EscopoEscola::unica(),
         ];
     }
 
