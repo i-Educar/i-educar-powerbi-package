@@ -82,5 +82,5 @@
         ],
         "test:phpunit": "php ../../../vendor/bin/phpunit -c phpunit.package.xml"
     },
-    "version": "0.0.1"
+    "version": "0.0.2"
 }
