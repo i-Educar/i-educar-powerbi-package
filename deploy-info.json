@@ -1,9 +1,9 @@
 {
   "package": "i-educar-powerbi-package",
   "composer": "serventec/i-educar-bis-package",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "sha": "pending",
   "full_sha": "pending",
-  "deployed_at": "2026-11-29T03:41:08Z",
+  "deployed_at": "2026-11-29T12:17:02Z",
   "source": "github-actions"
 }
