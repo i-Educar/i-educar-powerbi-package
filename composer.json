@@ -56,7 +56,9 @@
             ]
         },
         "ieducar": {
-            "compatible": ["2.12"],
+            "compatible": [
+                "2.12"
+            ],
             "min": "2.12.0",
             "notes": "Alvo i-Educar 2.12 (PHP ≥ 8.3). Pasta local: packages/serventec/i-educar-bis-package."
         },
@@ -79,5 +81,6 @@
             "@test:phpunit"
         ],
         "test:phpunit": "php ../../../vendor/bin/phpunit -c phpunit.package.xml"
-    }
+    },
+    "version": "0.0.1"
 }
