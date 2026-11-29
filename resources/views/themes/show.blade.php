@@ -1,7 +1,11 @@
-@extends('layout.default')
+@extends('bis::layout')
+
+@section('titulo', $title ?? 'BI')
+@section('titulo-tela', $title ?? 'BI')
+@section('icone-tela', 'fa-line-chart')
+@section('lead', 'Indicadores e séries analíticas do tema selecionado')
 
 @push('styles')
-    <link rel="stylesheet" type="text/css" href="{{ Asset::get('css/ieducar.css') }}"/>
     <style>
         @media print {
             .bi-print-wrapper .bi-section { display: none !important; }
@@ -29,7 +33,7 @@
     </style>
 @endpush
 
-@section('content')
+@section('conteudo')
     <x-bi-print-wrapper :title="$title">
         <div class="bi-powered-wrapper" style="margin-bottom: 16px;">
             <x-bi-powered />

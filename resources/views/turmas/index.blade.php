@@ -1,7 +1,11 @@
-@extends('layout.default')
+@extends('bis::layout')
+
+@section('titulo', $title ?? 'BI - Turmas')
+@section('titulo-tela', $title ?? 'BI - Turmas')
+@section('icone-tela', 'fa-users')
+@section('lead', 'Distribuição e análise de turmas por escola, curso, modalidade e turno')
 
 @push('styles')
-    <link rel="stylesheet" type="text/css" href="{{ Asset::get('css/ieducar.css') }}"/>
     <style>
         @media print {
             .bi-print-wrapper .bi-section { display: none !important; }
@@ -11,7 +15,7 @@
     </style>
 @endpush
 
-@section('content')
+@section('conteudo')
     <x-bi-print-wrapper :title="$title">
         <div class="bi-powered-wrapper" style="margin-bottom: 16px;">
             <x-bi-powered />

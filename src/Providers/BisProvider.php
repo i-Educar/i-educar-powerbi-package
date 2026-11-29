@@ -4,9 +4,12 @@ namespace iEducar\Packages\Bis\Providers;
 
 use App\Support\Tenancy\PackageTenant;
 use iEducar\Packages\Bis\Http\Middleware\EnsureBiMenu;
+use iEducar\Packages\Bis\Support\Identidade;
+use iEducar\Packages\Bis\Support\MenuFluxo;
 use iEducar\Packages\Bis\View\Components\BiPrintWrapper;
 use iEducar\Packages\Bis\View\Components\BiPowered;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class BisProvider extends ServiceProvider
@@ -43,6 +46,22 @@ class BisProvider extends ServiceProvider
         Blade::component('bi-print-wrapper', BiPrintWrapper::class);
 
         $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
+
+        View::composer('bis::*', function ($view): void {
+            $view->with('identidade', Identidade::tokens());
+            $view->with('menuGrupos', MenuFluxo::grupos());
+            $view->with('homeModulo', url('/bis'));
+            $view->with('nomeModulo', Identidade::NOME);
+            $view->with('descricaoModulo', Identidade::DESCRICAO);
+
+            if (class_exists(\iEducar\Packages\BuritiLagunaAmbiente\Support\TemaBuriti::class)) {
+                $view->with([
+                    'temaBuritiAtivo' => \iEducar\Packages\BuritiLagunaAmbiente\Support\TemaBuriti::ativo(),
+                    'temaBuritiBodyClass' => \iEducar\Packages\BuritiLagunaAmbiente\Support\TemaBuriti::bodyClass(),
+                    'temaBuritiAssets' => \iEducar\Packages\BuritiLagunaAmbiente\Support\TemaBuriti::assetUrls(),
+                ]);
+            }
+        });
 
         $this->publishes([
             __DIR__ . '/../../resources/assets/css/bi-print.css' => public_path('css/bi-print.css'),

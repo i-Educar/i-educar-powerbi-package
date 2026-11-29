@@ -8,7 +8,7 @@ use iEducar\Packages\Bis\Http\Controllers\TurmasController;
 use Illuminate\Support\Facades\Route;
 
 Route::group([
-    'middleware' => ['web', 'ieducar.navigation', 'ieducar.footer', 'ieducar.suspended', 'auth', 'ieducar.checkresetpassword', 'ieducar.bi.menu'],
+    'middleware' => ['web', 'ieducar.footer', 'ieducar.suspended', 'auth', 'ieducar.checkresetpassword', 'ieducar.bi.menu'],
     'prefix' => 'bis',
     'as' => 'bis.',
 ], function (): void {

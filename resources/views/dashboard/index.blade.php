@@ -1,23 +1,20 @@
-@extends('layout.default')
+@extends('bis::layout')
+
+@section('titulo', 'Business Intelligence')
+@section('titulo-tela', 'Dashboard')
+@section('icone-tela', 'fa-th-large')
+@section('lead')
+Visão consolidada dos dados escolares · Ano {{ $anoSelecionado ?? $summary['anoAtual'] ?? now()->year }}
+@endsection
 
 @push('styles')
-    {{-- Fonte principal do dashboard --}}
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
-
-    {{-- Estilos do dashboard BI publicados pelo pacote --}}
     <link rel="stylesheet" href="{{ asset('css/bi-dashboard.css') }}">
-
-    {{-- CSS global do i-Educar (opcional, quando disponível) --}}
-    @if (class_exists('Asset'))
-        <link rel="stylesheet" type="text/css" href="{{ Asset::get('css/ieducar.css') }}"/>
-    @endif
 @endpush
 
-@section('content')
+@section('conteudo')
 <div class="bi-dashboard">
-    <div class="bi-dashboard-header">
-        <h1 class="bi-dashboard-title">Business Intelligence</h1>
-        <p class="bi-dashboard-subtitle">Visão consolidada dos dados escolares · Ano {{ $anoSelecionado ?? $summary['anoAtual'] ?? now()->year }}</p>
+    <div class="bi-dashboard-header bi-no-print" style="margin-bottom: 8px;">
         <x-bi-powered />
     </div>
 
